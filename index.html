@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Probador de muñecos del directo</title>
+<link rel="icon" href="datos/iconos/9234.webp">
+<style>
+:root{
+  --fondo:#2b2118; --barra:#3b2c1f; --barra2:#4a3726; --borde:#6b5236;
+  --perg:#efe3c6; --perg2:#e2d2ab; --perg3:#d3bf92; --tinta:#3a2b1c; --tinta2:#6e5a41;
+  --naranja:#e8862a; --naranja2:#c96a12; --verde:#5d8a2f; --rojo:#b23b2b;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--fondo) radial-gradient(ellipse at top,#3a2c1f,#1e1711 70%) fixed;color:var(--tinta);
+  font:14px/1.35 "Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.cab{display:flex;align-items:center;gap:14px;padding:10px 18px;background:linear-gradient(#4a3726,#33261a);border-bottom:2px solid #1a130d;
+  box-shadow:0 2px 8px #0008;color:#f3e6c8;position:sticky;top:0;z-index:20}
+.cab h1{margin:0;font-size:20px;letter-spacing:.3px;font-weight:700}
+.cab .sub{font-size:12.5px;color:#d9c59d;opacity:.85}
+.cab .esp{flex:1}
+.bt{border:1px solid #1a130d;border-radius:6px;padding:7px 12px;background:linear-gradient(#f0a24f,#d77a1d);color:#2a1806;font-weight:600;
+  box-shadow:inset 0 1px 0 #ffd29b,0 1px 2px #0006;transition:filter .12s}
+.bt:hover{filter:brightness(1.08)}
+.bt:active{transform:translateY(1px)}
+.bt.gris{background:linear-gradient(#e9dcbc,#cdb88b);box-shadow:inset 0 1px 0 #fff6dc,0 1px 2px #0006}
+.bt:disabled{opacity:.45;cursor:default;filter:none}
+.marca{font-size:11px;background:#8f2f22;color:#fff;border-radius:4px;padding:2px 6px;font-weight:700;letter-spacing:.4px}
+
+/* tres columnas, cada una baja por su cuenta (en el ordenador) */
+.todo{display:grid;grid-template-columns:300px minmax(380px,1fr) 400px;gap:14px;padding:14px;max-width:1400px;margin:0 auto;align-items:start}
+.columna{display:flex;flex-direction:column;gap:14px}
+.columna > .panel{flex-shrink:0}           /* (que no se encojan: si no, cortan lo suyo y la columna no baja) */
+.panel{background:var(--perg);border:1px solid var(--borde);border-radius:10px;box-shadow:0 3px 10px #0007, inset 0 0 0 3px #f8efd9;overflow:hidden}
+.panel>h2{margin:0;padding:9px 12px;font-size:14px;background:linear-gradient(#e6d5ae,#d6c193);border-bottom:1px solid #b9a273;display:flex;align-items:center;gap:8px}
+.panel>h2 .pr{margin-left:auto}
+.sec{padding:10px 12px;border-bottom:1px solid #d3c094}
+.sec:last-child{border-bottom:0}
+.sec h3{margin:0 0 8px;font-size:12.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--tinta2);display:flex;align-items:center;gap:6px}
+.sec h3 .pr{margin-left:auto;text-transform:none;letter-spacing:0}
+.pr{display:inline-flex;align-items:center;gap:3px;font-weight:700;color:#7a4a0c;font-size:12.5px;white-space:nowrap}
+.pr img{width:16px;height:16px;object-fit:contain}
+
+.pestanas{display:flex;background:linear-gradient(#e6d5ae,#d6c193);border-bottom:1px solid #b9a273}
+.pes{flex:1;border:0;background:none;padding:10px 8px;font-weight:700;color:var(--tinta2);border-bottom:3px solid transparent;transition:background .12s,color .12s}
+.pes:hover{background:#efe1bd;color:var(--tinta)}
+.pes.si{color:var(--tinta);border-bottom-color:var(--naranja);background:#f3e7c8}
+
+.clases{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.cl{background:#f8f0dc;border:1px solid #cdb88b;border-radius:8px;padding:4px 2px 3px;text-align:center;font-size:11px;line-height:1.1;transition:background .12s,border-color .12s}
+.cl:hover{background:#fff8e6;border-color:var(--naranja)}
+.cl img{width:52px;height:52px;object-fit:contain;display:block;margin:0 auto 2px}
+.cl.si{border-color:var(--naranja);box-shadow:0 0 0 2px var(--naranja);background:#fff3da}
+.sexos{display:flex;gap:10px}
+.sx{flex:1;display:flex;align-items:center;gap:8px;background:#f8f0dc;border:1px solid #cdb88b;border-radius:30px;padding:3px 10px 3px 3px;transition:background .12s,border-color .12s}
+.sx:hover{background:#fff8e6;border-color:var(--naranja)}
+.sx img{width:38px;height:38px;object-fit:contain;border-radius:50%;background:#e8d9b6}
+.sx.si{border-color:var(--naranja);box-shadow:0 0 0 2px var(--naranja);background:#fff3da}
+.color{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin-bottom:7px}
+.color:last-child{margin-bottom:0}
+.mues{width:38px;height:30px;border-radius:6px;border:2px solid #7d6545;position:relative;overflow:hidden;cursor:pointer;box-shadow:inset 0 0 0 2px #fff8}
+.mues input{position:absolute;inset:-8px;opacity:0;cursor:pointer;width:60px;height:50px}
+.color .hex{width:100%;border:1px solid #bba57a;border-radius:6px;padding:5px 7px;background:#fffaf0;font-family:Consolas,monospace;text-transform:uppercase}
+.color .hex.def{color:#9a8566;font-style:italic;font-family:inherit;text-transform:none}
+.color .nom{font-size:11.5px;color:var(--tinta2);grid-column:1/-1;margin-bottom:-4px}
+.rapidos{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.rapidos button{width:20px;height:20px;border-radius:4px;border:1px solid #6b5236;padding:0}
+.rapidos button:hover{transform:scale(1.15)}
+
+.escena{position:relative;background:radial-gradient(ellipse at 50% 78%,#f6ecd2 0,#e7d4a8 45%,#cfb47c 100%);border-bottom:1px solid #b9a273;
+  display:flex;justify-content:center;align-items:center;padding:6px 0}
+.escena canvas,.escena .monst{width:min(100%,440px,50vh);height:auto;aspect-ratio:1;image-rendering:auto}
+.escena .monst{display:none;position:relative;align-items:flex-end;justify-content:center;padding-bottom:10%}
+.escena .monst::before{content:"";position:absolute;left:50%;bottom:8%;width:34%;height:6%;transform:translateX(-50%);border-radius:50%;background:rgba(70,45,15,.18)}
+.escena .monst img{position:relative;max-width:96%;object-fit:contain;object-position:50% 100%}
+.escena.mon canvas{display:none}
+.escena.mon .monst{display:flex}
+.escena .carga{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#efe3c6cc;font-weight:600;color:var(--tinta2)}
+.escena.cargando .carga{display:flex}
+.modos{display:flex;gap:8px;justify-content:center;padding:9px;flex-wrap:wrap}
+.modos .bt.si{background:linear-gradient(#7a5a37,#5b4025);color:#fbe9c6;box-shadow:inset 0 1px 0 #a07d55}
+.nota{font-size:12px;color:var(--tinta2);text-align:center;padding:0 12px 10px}
+.factura{padding:4px 12px 12px}
+.comp{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--tinta2);padding:8px 0}
+.comp select{border:1px solid #bba57a;border-radius:6px;background:#fffaf0;padding:3px 6px}
+.lin{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed #cbb68a}
+.lin img.ic{width:28px;height:28px;object-fit:contain}
+.lin .qq{flex:1}
+.lin .qq small{display:block;color:var(--tinta2);font-size:11.5px}
+.lin .gratis{color:var(--verde);font-weight:600;font-size:12.5px}
+.vacio{color:var(--tinta2);font-style:italic;padding:8px 0}
+.total{display:flex;align-items:center;gap:8px;padding:10px 0 6px;font-size:16px;font-weight:700}
+.total .pr{font-size:20px;margin-left:auto}
+.total .pr img{width:24px;height:24px}
+.cmd{display:flex;gap:8px;align-items:stretch}
+.cmd code{flex:1;background:#2a2018;color:#ffd79a;border-radius:6px;padding:8px 10px;font:13px Consolas,monospace;overflow-wrap:anywhere;border:1px solid #1a130d}
+.copiado{font-size:12px;color:var(--verde);font-weight:600;height:16px;margin-top:4px}
+.aviso{font-size:12px;color:var(--tinta2);margin-top:6px}
+.aviso b{color:var(--tinta)}
+
+.cats .cat{border-bottom:1px solid #c9b383}
+.cats .cat:last-child{border-bottom:0}
+.cat>.cabc{width:100%;display:flex;align-items:center;gap:10px;padding:8px 12px;background:linear-gradient(#ece0c2,#dccb9f);border:0;text-align:left;transition:filter .12s}
+.cat>.cabc:hover{filter:brightness(1.05)}
+.cabc .tit{font-weight:700}
+.cabc .ya{font-size:12px;color:var(--tinta2);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:170px;display:inline-block;vertical-align:bottom}
+.cabc .ic{width:30px;height:30px;object-fit:contain;background:#f5ebd2;border:1px solid #c2ab7c;border-radius:6px}
+.cabc .fl{margin-left:auto;transition:transform .15s;color:var(--tinta2)}
+.cat.abierta .cabc .fl{transform:rotate(90deg)}
+.cuerpo{display:none;padding:10px 12px 12px;background:#f3e9d0}
+.cat.abierta .cuerpo{display:block}
+.elegido{background:#fff7e3;border:1px solid var(--naranja);border-radius:8px;padding:6px 8px;margin-bottom:9px}
+.elegido .fila{display:flex;align-items:center;gap:10px}
+.elegido .fila>img{width:44px;height:44px;object-fit:contain}
+.elegido .qq{flex:1;min-width:0}
+.elegido .qq b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.elegido .qq small{color:var(--tinta2)}
+.asps{margin-top:7px;border-top:1px dashed #d8c08f;padding-top:6px}
+.asps .tit{font-size:11.5px;color:var(--tinta2);margin-bottom:5px}
+.asp-fila{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:4px}
+.asp{aspect-ratio:1;border:1px solid #cdb88b;background:#fbf5e5;border-radius:6px;padding:2px;font-size:11px;color:var(--tinta2);transition:background .12s,border-color .12s}
+.asp:hover{border-color:var(--naranja);background:#fffaf0}
+.asp{position:relative}
+.asp img{width:100%;height:100%;object-fit:contain;display:block}
+.asp .pa{position:absolute;right:1px;bottom:1px;font-size:8.5px;line-height:1.15;font-weight:700;color:#7a4a12;background:#fbf5e5d9;border-radius:3px;padding:0 2px}
+.ley-asp{flex-basis:100%;font-size:11px}
+.ley-asp img{width:12px;height:12px;vertical-align:-2px}
+.asp.si{border-color:var(--naranja);box-shadow:0 0 0 2px var(--naranja);background:#fff3da}
+.quitar{border:1px solid #8f2f22;background:#fff0ea;color:#8f2f22;border-radius:6px;padding:4px 8px;font-weight:700;font-size:12px}
+.quitar:hover{background:#ffe0d4}
+.leyenda{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--tinta2);margin-bottom:8px}
+.leyenda .pr{font-size:11.5px}
+.leyenda .pr img{width:13px;height:13px}
+.buscar{width:100%;border:1px solid #bba57a;border-radius:6px;padding:6px 9px;background:#fffaf0;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.chip{border:1px solid #bba57a;background:#f8f0dc;border-radius:20px;padding:2px 9px;font-size:12px;transition:border-color .12s}
+.chip:hover{border-color:var(--naranja)}
+.chip.si{background:var(--naranja);border-color:var(--naranja2);color:#2a1806;font-weight:600}
+.rejilla{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.rejilla.r4{grid-template-columns:repeat(4,1fr)}
+.pz{position:relative;background:#fbf5e5;border:1px solid #cdb88b;border-radius:8px;padding:4px 2px 2px;aspect-ratio:1/1.12;display:flex;flex-direction:column;align-items:center;
+  justify-content:space-between;transition:background .12s,border-color .12s}
+.pz:hover{background:#fffaf0;border-color:var(--naranja)}
+.pz img{width:78%;height:auto;aspect-ratio:1;object-fit:contain}
+.pz .pr{font-size:11px}
+.pz .pr img{width:12px;height:12px}
+.pz.si{border-color:var(--naranja);box-shadow:0 0 0 2px var(--naranja);background:#fff3da}
+.pz .nv{position:absolute;top:2px;left:4px;font-size:9.5px;color:#9a8566;font-weight:600}
+.pz .mk{position:absolute;top:3px;right:3px;width:11px;height:11px;padding:0;box-sizing:border-box;border-radius:50%;border:1px solid #5a4630}
+.pz .mk.col{background:conic-gradient(#e74c3c,#f1c40f,#2ecc71,#3498db,#9b59b6,#e74c3c)}
+.pz .mk.viv{background:radial-gradient(circle at 35% 35%,#c9f08b,#4f8a1f);box-shadow:0 0 0 1px #e9ffd0 inset}
+.mkl{display:inline-block;width:10px;height:10px;padding:0;box-sizing:border-box;flex:none;border-radius:50%;border:1px solid #5a4630;margin-right:4px;vertical-align:-1px}
+.mkl.col{background:conic-gradient(#e74c3c,#f1c40f,#2ecc71,#3498db,#9b59b6,#e74c3c)}
+.mkl.viv{background:radial-gradient(circle at 35% 35%,#c9f08b,#4f8a1f)}
+.pz .jefe{position:absolute;top:2px;left:3px;font-size:9px;font-weight:700;color:#fff;background:#8f2f22;border-radius:3px;padding:0 3px;letter-spacing:.3px}
+.pz .jefe.dios{background:#5b4a9e;font-size:7.5px;letter-spacing:0;padding:1px 3px}
+.cuenta-m{font-size:11.5px;text-transform:none;letter-spacing:0;color:var(--tinta2);font-weight:400;margin-left:6px}
+.cuantos{font-size:11.5px;color:var(--tinta2);margin-top:8px;text-align:center}
+.cartel{margin:10px 12px 0;padding:8px 10px;border-radius:8px;background:#fff7e3;border:1px dashed var(--naranja2);font-size:12.5px;color:var(--tinta2);display:flex;gap:10px;align-items:center}
+.cartel .bt{margin-left:auto;white-space:nowrap}
+
+.globo{position:fixed;pointer-events:none;background:#2a2018;color:#f3e6c8;border:1px solid #6b5236;border-radius:6px;padding:5px 8px;font-size:12px;z-index:50;max-width:260px;
+  box-shadow:0 2px 8px #0008;display:none}
+.globo b{color:#ffd79a}
+
+.barra-movil{display:none}
+.pasos{margin:0;padding:10px 14px 12px 34px;font-size:12.5px;color:var(--tinta2)}
+.pasos li{margin:2px 0}
+.pasos b{color:var(--tinta)}
+.pie{font-size:11px;color:#bba57a;text-align:center;padding:6px 10px 10px;opacity:.8}
+.pz img[src=""],.elegido img[src=""]{visibility:hidden}
+@media (min-width:1101px){
+  /* en el ordenador, cada columna baja por su lado: lo que cuesta se ve siempre junto al muñeco */
+  html,body{height:100%}
+  body{display:flex;flex-direction:column;overflow:hidden}
+  .cab{position:static;flex:none}
+  .pie{flex:none;padding:2px 10px 6px}
+  .todo{flex:1;min-height:0;width:100%;grid-template-rows:minmax(0,1fr);align-items:stretch;padding-bottom:0}
+  .columna{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 6px 16px 2px;scrollbar-width:thin;scrollbar-color:#8a6d47 transparent}
+  .columna::-webkit-scrollbar{width:9px}
+  .columna::-webkit-scrollbar-thumb{background:#8a6d47;border-radius:6px;border:2px solid transparent;background-clip:padding-box}
+  .columna::-webkit-scrollbar-track{background:transparent}
+  /* el total, siempre a la vista: si lo que cuesta no cabe, se queda pegado abajo de la columna */
+  .factura-p{overflow:clip}
+  .factura-p .total{position:sticky;bottom:0;z-index:2;background:var(--perg);margin:0 -9px;padding:10px 9px 8px;box-shadow:0 -7px 8px -7px #0004}
+}
+@media (max-width:1100px){
+  .todo{grid-template-columns:1fr 1fr}
+  .columna{display:contents}
+  .izq{order:2}.vista-p{order:1;grid-column:1/-1}.factura-p{order:1;grid-column:1/-1}.der{order:3}
+}
+@media (max-width:760px){
+  .cab{gap:8px;padding:8px 10px}
+  .cab h1{font-size:16px;white-space:nowrap}.cab .sub{display:none}
+  .cab .marca{font-size:9.5px;padding:1px 4px}
+  .cab .bt{padding:5px 8px;font-size:12px}
+  .todo{grid-template-columns:1fr;padding:8px;gap:10px}
+  .vista-p{order:1}.izq{order:2}.der{order:3}.factura-p{order:4}
+  .escena canvas,.escena .monst{width:min(100%,330px)}
+  .rejilla{grid-template-columns:repeat(4,1fr)}
+  .barra-movil{display:flex;position:sticky;bottom:0;z-index:30;gap:10px;align-items:center;padding:9px 12px;background:linear-gradient(#4a3726,#33261a);
+    border-top:2px solid #1a130d;color:#f3e6c8;box-shadow:0 -2px 8px #0008}
+  .barra-movil .pr{color:#ffd79a;font-size:17px}
+  .barra-movil .pr img{width:20px;height:20px}
+  .barra-movil .bt{margin-left:auto}
+}
+</style>
+</head>
+<body>
+<header class="cab">
+  <div>
+    <h1>Probador de muñecos</h1>
+    <div class="sub">Tu muñeco del directo: clase, colores y lo que lleva puesto, o un monstruo</div>
+  </div>
+  <span class="esp"></span>
+  <button class="bt gris" id="b-aleatorio" title="Clase, colores y piezas al azar, o un monstruo">Aleatorio</button>
+  <button class="bt gris" id="b-limpiar" title="Sin nada puesto y con los colores de la clase">Empezar de cero</button>
+</header>
+
+<main class="todo">
+  <!-- IZQUIERDA: clase, sexo y colores, o un monstruo -->
+  <div class="columna c-izq">
+    <section class="panel izq">
+      <div class="pestanas"><button class="pes si" data-izq="pj">Personaje</button><button class="pes" data-izq="mon">Monstruo</button></div>
+      <div id="izq-pj">
+        <div class="sec">
+          <h3>Clase <span class="pr" data-precio="clase"></span></h3>
+          <div class="clases" id="clases"></div>
+        </div>
+        <div class="sec">
+          <h3>Sexo <span class="pr" data-precio="sexo"></span></h3>
+          <div class="sexos" id="sexos"></div>
+        </div>
+        <div class="sec">
+          <h3>Colores <span class="pr" data-precio="color"></span><span style="font-size:11px;text-transform:none;letter-spacing:0;color:var(--tinta2)">cada uno</span></h3>
+          <div id="colores"></div>
+        </div>
+      </div>
+      <div id="izq-mon" hidden>
+        <div class="sec" id="monstruos"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- CENTRO: el muñeco y lo que cuesta -->
+  <div class="columna c-centro">
+    <section class="panel vista-p">
+      <div class="escena" id="escena"><canvas id="lienzo" width="550" height="550"></canvas><div class="monst"><img id="mon-img" alt=""></div>
+        <div class="carga">Cargando el muñeco…</div></div>
+      <ol class="pasos">
+        <li>Elige clase, colores y lo que quieras ponerte.</li>
+        <li>Pulsa <b>Copiar</b> y pega el comando en el chat del directo.</li>
+        <li>Tu muñeco cambia y se descuentan las fichas.</li>
+      </ol>
+    </section>
+    <section class="panel factura-p">
+      <h2>Lo que cuesta</h2>
+      <div class="factura">
+        <div class="comp">Comparado con
+          <select id="partida">
+            <option value="cero">un muñeco nuevo (cuenta todo)</option>
+            <option value="ultimo" disabled>el último código copiado</option>
+            <option value="pegado">un código pegado…</option>
+          </select>
+        </div>
+        <div id="lineas"></div>
+        <div class="total">Total <span class="pr" id="total"></span></div>
+        <div class="cmd"><code id="cmd"></code><button class="bt" id="b-copiar">Copiar</button></div>
+        <div class="copiado" id="copiado"></div>
+        <div class="aviso">Se pega en el chat del directo. <b>Lo ya comprado antes no se vuelve a pagar</b>, ni la clase que ya se tiene: eso lo descuenta el
+          directo, que es quien calcula el precio de verdad. Las fichas se ganan en el directo.</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- DERECHA: lo que se puede poner -->
+  <div class="columna c-der">
+    <section class="panel der">
+      <h2>Lo que lleva puesto</h2>
+      <div id="cartel-mon"></div>
+      <div class="cats" id="cats"></div>
+    </section>
+  </div>
+</main>
+
+<footer class="pie">Dibujos sacados del juego Dofus Retro, de Ankama Games. Página hecha por fans para un directo, sin relación con Ankama.</footer>
+
+<div class="barra-movil"><span>Total</span><span class="pr" id="total-m"></span><button class="bt" id="b-copiar-m">Copiar el comando</button></div>
+<div class="globo" id="globo"></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+fetch('datos/comun.json').then(r => r.json()).then(C => {
+C.piezas.forEach(p => p.ic = p.ic ? `datos/iconos/${p.id}.webp` : '');
+const COMBOS = {}, PIDIENDO = {}, PZS = new Map();
+const PIEZA = Object.fromEntries(C.piezas.map(p => [p.id, p]));
+const HUECO_CAT = Object.fromEntries(C.cats.map(c => [c.k, c.h]));
+const CLASE = Object.fromEntries(C.clases.map(c => [c.c, c]));
+const MONS = C.monstruos || [];
+const MON = Object.fromEntries(MONS.map(m => [m.g, m]));
+const TIPO_MON = {monstruo:'Monstruo', jefe:'Jefe', dios:'Protector de los meses'};
+const ORDEN_HUECOS = [2, 4, 1, 3];                   // (se pintan: capa, escudo, sombrero y la mascota al lado)
+const HUECOS_COD = [1, 2, 4, 3];                     // (el orden en el código)
+const RAPIDOS = ['#1b1b1b','#ffffff','#7a4a22','#d8b07a','#c0392b','#e67e22','#f1c40f','#2ecc71','#1e8449','#3498db','#1f3a93','#8e44ad','#e84393','#95a5a6'];
+const fichaHTML = n => `<img src="${C.ficha}" alt="">${n.toLocaleString('es-ES')}`;
+const precioAsp = i => i > 0 ? (C.precios.aspecto ?? 10) + (C.precios.aspecto_mas ?? 5) * (i - 1) : 0;   // (el 1.º, gratis)
+const icMon = g => `datos/m/${g}p.webp`, imgMon = g => `datos/m/${g}.webp`;
+
+// ---------------------------------------------------------------- estado
+// (c clase, s sexo, col los 3 colores, p lo puesto en cada hueco, a el aspecto de un objevivo en ese hueco, m un monstruo en vez del personaje)
+const nuevo = () => ({c:8, s:0, col:[null,null,null], p:{1:null,2:null,3:null,4:null}, a:{}, m:null});
+let E = nuevo(), izq = 'pj';
+let partida = null;                                   // (con lo que se compara; null = un muñeco nuevo: cuenta todo)
+const abiertas = new Set(['sombreros']);
+const filtros = {};                                   // (lo escrito en cada buscador, el tipo y normales/de color/objevivos)
+const fmon = {q:'', k:''};
+const clave = (e, h) => { const id = e.p[h]; if (id == null) return null; const pz = PIEZA[id]; return pz && pz.asp ? id + '_' + (e.a[h] || 0) : String(id); };
+
+// ---------------------------------------------------------------- el código para el chat: «!look 3.8.0.-.-.-.1a.-.-.-.k3» o «!look 3.m.ab.k3»
+const B36 = n => n.toString(36);
+function suma(t){ let s = 7; for (let i = 0; i < t.length; i++) s = (s * 31 + t.charCodeAt(i) * (i + 1)) % 1296; return s.toString(36).padStart(2, '0'); }
+function codigo(e){
+  const partes = e.m != null ? ['3', 'm', B36(e.m)]
+    : ['3', B36(e.c), String(e.s), ...e.col.map(c => c == null ? '-' : c.toString(16).padStart(6, '0')),
+       ...HUECOS_COD.map(h => e.p[h] == null ? '-' : B36(e.p[h]) + (PIEZA[e.p[h]] && PIEZA[e.p[h]].asp ? '_' + (e.a[h] || 0) : ''))];
+  const t = partes.join('.'); return t + '.' + suma(t);
+}
+function leerCodigo(t){
+  t = String(t || '').trim().replace(/^!look\s+/i, '');
+  if (t.length > 120) return null;
+  const x = t.split('.'); if (x[0] !== '3' || x.length < 4 || suma(x.slice(0, -1).join('.')) !== x[x.length - 1]) return null;
+  const e = nuevo();
+  if (x[1] === 'm'){ if (x.length !== 4 || !/^[0-9a-z]{1,4}$/.test(x[2])) return null; const g = parseInt(x[2], 36); if (!MON[g]) return null; e.m = g; return e; }
+  if (x.length !== 11 || !/^[0-9a-z]{1,2}$/.test(x[1]) || !/^[01]$/.test(x[2])) return null;
+  e.c = parseInt(x[1], 36); e.s = +x[2]; if (!CLASE[e.c]) return null;
+  for (let i = 0; i < 3; i++){ const v = x[3 + i]; if (v === '-') continue; if (!/^[0-9a-f]{6}$/.test(v)) return null; e.col[i] = parseInt(v, 16); }
+  for (let i = 0; i < 4; i++){ const v = x[6 + i], h = HUECOS_COD[i]; if (v === '-') continue;
+    const mm = /^([0-9a-z]{1,5})(?:_(\d{1,2}))?$/.exec(v); if (!mm) return null;
+    const id = parseInt(mm[1], 36), pz = PIEZA[id]; if (!pz || HUECO_CAT[pz.cat] !== h) return null;
+    if (mm[2] != null){ if (!pz.asp || +mm[2] >= pz.asp) return null; e.a[h] = +mm[2]; } else if (pz.asp) return null;
+    e.p[h] = id; }
+  return e;
+}
+
+// ---------------------------------------------------------------- lo que cuesta (solo lo que cambia)
+const nomHueco = (h, pz) => pz && pz.tipo === 'Mochila' ? 'Mochila' : C.cats.find(c => c.h === h).n.replace(/s$/, '');
+function cuenta(){
+  const a = partida, l = [];
+  if (E.m != null){
+    const m = MON[E.m];
+    if (!a || a.m !== E.m) l.push({ic:icMon(m.g), q:TIPO_MON[m.k], d:m.n, n:m.precio});
+    return l;
+  }
+  const ap = a && a.m == null ? a : null;              // (si antes era un monstruo, el personaje cuenta como nuevo)
+  if (!ap || ap.c !== E.c) l.push({ic:CLASE[E.c].caras[E.s], q:'Clase', d:CLASE[E.c].n, n:C.precios.clase});
+  if (!ap || ap.s !== E.s) { if (ap || E.s === 1) l.push({ic:CLASE[E.c].caras[E.s], q:'Sexo', d:E.s ? 'Mujer' : 'Hombre', n:C.precios.sexo}); }
+  E.col.forEach((c, i) => { const ant = ap ? ap.col[i] : null;
+    if (c !== ant && c != null) l.push({mues:c, q:'Color ' + (i + 1), d:'#' + c.toString(16).padStart(6, '0').toUpperCase(), n:C.precios.color});
+    else if (c !== ant) l.push({mues:null, q:'Color ' + (i + 1), d:'El de la clase', n:0}); });
+  for (const h of HUECOS_COD){
+    const id = E.p[h], ant = ap ? ap.p[h] : null, pz = PIEZA[id];
+    if (id === ant){
+      if (pz && pz.asp && (E.a[h] || 0) !== (ap.a[h] || 0)) l.push({ic:pz.ic, q:'Aspecto ' + ((E.a[h] || 0) + 1), d:pz.n, n:precioAsp(E.a[h] || 0)});
+      continue;
+    }
+    if (id == null) { l.push({ic:PIEZA[ant] && PIEZA[ant].ic, q:'Quitar ' + nomHueco(h, PIEZA[ant]).toLowerCase(), d:PIEZA[ant] ? PIEZA[ant].n : '', n:0}); continue; }
+    l.push({ic:pz.ic, q:nomHueco(h, pz) + (pz.vivo ? ' · objevivo' : pz.col ? ' · cambia de color' : ''), d:pz.n, n:pz.precio});
+    if (pz.asp) l.push({ic:pz.ic, q:'Aspecto ' + ((E.a[h] || 0) + 1), d:pz.n, n:precioAsp(E.a[h] || 0)});   // (el 1.º sale «Gratis»)
+  }
+  return l;
+}
+function pintarCuenta(){
+  const l = cuenta(), tot = l.reduce((s, x) => s + x.n, 0);
+  $('#lineas').innerHTML = l.length ? l.map(x => `<div class="lin">${x.ic ? `<img class="ic" src="${x.ic}" alt="">` :
+      `<span class="mues" style="width:28px;height:22px;background:${x.mues == null ? 'repeating-linear-gradient(45deg,#e9dcbc 0 4px,#d3bf92 4px 8px)' : '#' + x.mues.toString(16).padStart(6, '0')}"></span>`}
+      <span class="qq">${x.q}<small>${esc(x.d)}</small></span>${x.n ? `<span class="pr">${fichaHTML(x.n)}</span>` : '<span class="gratis">Gratis</span>'}</div>`).join('')
+    : '<div class="vacio">Nada cambia: no cuesta nada.</div>';
+  $('#total').innerHTML = fichaHTML(tot); $('#total-m').innerHTML = fichaHTML(tot);
+  $('#cmd').textContent = '!look ' + codigo(E);
+  history.replaceState(null, '', '#' + codigo(E));
+}
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------------------------------------------------------------- pintar el muñeco: capas del juego mezcladas con los colores
+const imgs = new Map();
+function imagen(url){
+  if (imgs.has(url)) return imgs.get(url);
+  const p = new Promise((ok, mal) => { const im = new Image(); im.onload = () => {
+      const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+      ok(x.getImageData(0, 0, im.width, im.height)); }; im.onerror = mal; im.src = url; });
+  imgs.set(url, p); return p;
+}
+function combo(gfx){                                 // (el cuerpo de esa clase y sexo y dónde cae cada pieza)
+  if (COMBOS[gfx]) return Promise.resolve(COMBOS[gfx]);
+  return PIDIENDO[gfx] = PIDIENDO[gfx] || fetch(`datos/c${gfx}.json`).then(r => r.json()).then(d => COMBOS[gfx] = d);
+}
+function pieza(gfx, k){                               // (una pieza puesta en ese muñeco; null si no se ve en él)
+  const q = gfx + '/' + k;
+  if (!PZS.has(q)) PZS.set(q, fetch(`datos/c${gfx}/${k}.json`).then(r => r.ok ? r.json() : null).catch(() => { PZS.delete(q); return null; }));
+  return PZS.get(q);
+}
+// (el juego pinta cada color de golpe: el resultado es lineal; con el color c: D + (B − D) + (W − B)·c/255)
+async function mezclada(capa, col){
+  const D = await imagen(capa.D); const usa = [0, 1, 2].filter(i => col[i] != null && capa['B' + (i + 1)]);
+  if (!usa.length) return D;
+  const out = new ImageData(new Uint8ClampedArray(D.data), D.width, D.height), o = out.data, d = D.data;
+  for (const i of usa){
+    const Bi = await imagen(capa['B' + (i + 1)]), B = Bi.data, W = (await imagen(capa['W' + (i + 1)])).data, c = col[i];
+    const k = [(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255];
+    const [ox, oy] = capa['o' + (i + 1)] || [0, 0], w = Bi.width, h = Bi.height;      // (en las piezas, solo el trocito que cambia con ese color)
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+      const q = (y * w + x) * 4, p = ((oy + y) * D.width + ox + x) * 4;
+      for (let j = 0; j < 3; j++) o[p + j] += (B[q + j] - d[p + j]) + (W[q + j] - B[q + j]) * k[j];
+    }
+  }
+  return out;
+}
+let turno = 0;
+const tmp = document.createElement('canvas');
+function encima(ctx, id, x, y){ tmp.width = id.width; tmp.height = id.height; tmp.getContext('2d').putImageData(id, 0, 0); ctx.drawImage(tmp, x, y); }
+async function pintar(){
+  const yo = ++turno, esc_ = $('#escena');
+  if (E.m != null){                                   // (un monstruo: su dibujo del juego, del tamaño que tiene al lado de un personaje)
+    const m = MON[E.m], im = $('#mon-img'), k = Math.max(0.14, Math.min(0.88, (m.alto || 100) / 100 * 0.5));
+    esc_.classList.add('mon'); esc_.classList.remove('cargando');
+    im.style.height = (k * 100).toFixed(1) + '%'; im.alt = m.n; if (im.getAttribute('src') !== imgMon(m.g)) im.src = imgMon(m.g);
+    return;
+  }
+  esc_.classList.remove('mon');
+  const gfx = E.c * 10 + E.s, habia = !!COMBOS[gfx];
+  const ks = ORDEN_HUECOS.map(h => clave(E, h)).filter(k => k != null && (!COMBOS[gfx] || COMBOS[gfx].i[k]));
+  if (!habia || ks.some(k => !PZS.has(gfx + '/' + k))) esc_.classList.add('cargando');
+  const d = await combo(gfx); if (yo !== turno) return;
+  if (!habia) pintarCats();                           // (ya se sabe qué se ve en esta clase y los aspectos de los objevivos)
+  const pzs = await Promise.all(ks.filter(k => d.i[k]).map(k => pieza(gfx, k))); if (yo !== turno) return;
+  const hh = E.p[1] != null && d.i[clave(E, 1)] ? 1 : 0, capas = [d.b[hh], ...pzs.filter(Boolean)];
+  // (el recuadro de esta clase, lo que ocupa con casi todo puesto; si algo se sale, más grande: cuadrado, el muñeco en medio y los pies en su sitio)
+  const v0 = d.v || [0, 0, d.w, d.h]; let [x0, y0, x1, y1] = v0;
+  for (const c of capas){ x0 = Math.min(x0, c.x - 6); y0 = Math.min(y0, c.y - 6); x1 = Math.max(x1, c.x + c.w + 6); y1 = Math.max(y1, c.y + c.h + 6); }
+  const cx = (v0[0] + v0[2]) / 2, lado = Math.ceil(Math.max(2 * Math.max(cx - x0, x1 - cx), y1 - y0));
+  const v = lado <= v0[2] - v0[0] ? v0 : [Math.round(cx - lado / 2), y1 - lado, Math.round(cx - lado / 2) + lado, y1];
+  const lz = $('#lienzo');
+  const listas = await Promise.all(capas.map(c => mezclada(c, E.col))); if (yo !== turno) return;
+  lz.width = v[2] - v[0]; lz.height = v[3] - v[1]; const ctx = lz.getContext('2d'); ctx.clearRect(0, 0, lz.width, lz.height);
+  ctx.fillStyle = 'rgba(70,45,15,.18)'; ctx.beginPath(); ctx.ellipse(d.w / 2 - v[0], d.h * 0.8 - v[1], 62, 14, 0, 0, Math.PI * 2); ctx.fill();   // (la sombra de los pies)
+  listas.forEach((id, i) => encima(ctx, id, capas[i].x - v[0], capas[i].y - v[1]));
+  esc_.classList.remove('cargando');
+}
+
+// ---------------------------------------------------------------- la izquierda: personaje o monstruo
+function pintarIzq(){
+  document.querySelectorAll('.pes').forEach(b => b.classList.toggle('si', b.dataset.izq === izq));
+  $('#izq-pj').hidden = izq !== 'pj'; $('#izq-mon').hidden = izq !== 'mon';
+  if (izq === 'mon') pintarMonstruos();
+}
+function pintarClases(){
+  $('#clases').innerHTML = C.clases.map(c => `<button class="cl${c.c === E.c ? ' si' : ''}" data-c="${c.c}"><img src="${c.caras[E.s]}" alt="">${c.n}</button>`).join('');
+  $('#sexos').innerHTML = [0, 1].map(s => `<button class="sx${s === E.s ? ' si' : ''}" data-s="${s}"><img src="${CLASE[E.c].caras[s]}" alt="">${s ? 'Mujer' : 'Hombre'}</button>`).join('');
+}
+function hex(c){ return '#' + c.toString(16).padStart(6, '0'); }
+function pintarColores(){
+  const def = CLASE[E.c].cols[E.s];
+  $('#colores').innerHTML = [0, 1, 2].map(i => { const c = E.col[i], dc = def && def[i] >= 0 ? def[i] : 0x999999, v = c == null ? dc : c;
+    return `<div class="color"><span class="nom">Color ${i + 1}</span>
+      <label class="mues" style="background:${hex(v)}"><input type="color" data-i="${i}" value="${hex(v)}"></label>
+      <input class="hex${c == null ? ' def' : ''}" data-i="${i}" value="${c == null ? 'El de la clase' : hex(c).toUpperCase()}" maxlength="7" spellcheck="false">
+      <button class="bt gris" data-def="${i}" ${c == null ? 'disabled' : ''} title="Volver al color de la clase">Por defecto</button>
+      <div class="rapidos" style="grid-column:1/-1">${RAPIDOS.map(r => `<button style="background:${r}" data-i="${i}" data-r="${r}" title="${r}"></button>`).join('')}</div></div>`; }).join('');
+}
+function ponerColor(i, v){ E.col[i] = v; pintarColores(); cambio(); }
+function pintarMonstruos(){
+  const P = C.precios, m = E.m != null ? MON[E.m] : null;
+  let xs = MONS; const q = norm(fmon.q);
+  if (fmon.k) xs = xs.filter(x => x.k === fmon.k);
+  if (q) xs = xs.filter(x => norm(x.n).includes(q) || (x.al || []).some(a => norm(a).includes(q)));
+  const n = k => MONS.filter(x => x.k === k).length;
+  $('#monstruos').innerHTML = `<h3>Monstruos <span class="cuenta-m">${MONS.length.toLocaleString('es-ES')} en total</span></h3>`
+    + `<div class="leyenda"><span>Monstruo <span class="pr">${fichaHTML(P.monstruo)}</span></span><span>Jefe <span class="pr">${fichaHTML(P.jefe)}</span></span>`
+    + `<span>Protector de los meses <span class="pr">${fichaHTML(P.dios)}</span></span></div>`
+    + (m ? `<div class="elegido"><div class="fila"><img src="${icMon(m.g)}" alt=""><span class="qq"><b>${esc(m.n)}</b><small>${TIPO_MON[m.k]}</small></span>
+        <span class="pr">${fichaHTML(m.precio)}</span><button class="quitar" data-volver="1" title="Volver a ser personaje">✕ Quitar</button></div></div>` : '')
+    + `<input class="buscar" data-buscar-mon="1" placeholder="Buscar por nombre" value="${esc(fmon.q)}">`
+    + `<div class="chips">${[['', `Todos ${MONS.length}`], ['monstruo', `Monstruos ${n('monstruo')}`], ['jefe', `Jefes ${n('jefe')}`], ['dios', `Protectores ${n('dios')}`]]
+        .map(([k, t]) => `<button class="chip${fmon.k === k ? ' si' : ''}" data-kmon="${k}">${t}</button>`).join('')}</div>`
+    + `<div class="rejilla r4">${xs.map(x => `<button class="pz${x.g === E.m ? ' si' : ''}" data-mon="${x.g}">${x.k !== 'monstruo' ? `<span class="jefe${x.k === 'dios' ? ' dios' : ''}">${x.k === 'dios' ? 'PROTECTOR' : 'JEFE'}</span>` : ''}
+        <img src="${icMon(x.g)}" alt="" loading="lazy"><span class="pr">${fichaHTML(x.precio)}</span></button>`).join('') || '<div class="vacio">Nada con ese nombre.</div>'}</div>`
+    + `<div class="cuantos">${xs.length === MONS.length ? '' : `Se ven ${xs.length.toLocaleString('es-ES')} de `}${MONS.length.toLocaleString('es-ES')} dibujos de monstruo del juego: los que comparten dibujo van juntos</div>`;
+}
+
+// ---------------------------------------------------------------- la derecha: una sección por cosa que se pone
+const CLAVE_PRECIO = {sombreros:'sombrero', capas:'capa', escudos:'escudo', mascotas:'mascota'};
+function leyenda(cat){
+  const P = C.precios, xs = C.piezas.filter(p => p.cat === cat.k), t = [];
+  if (cat.k === 'mascotas') t.push(['Todas', P[CLAVE_PRECIO[cat.k]]]);
+  else {
+    t.push([cat.k === 'capas' ? 'Capas y mochilas' : 'Normales', P[CLAVE_PRECIO[cat.k]]]);
+    if (xs.some(p => p.col)) t.push(['<span class="mkl col"></span>Cambian de color', P.coloreable]);
+    if (xs.some(p => p.vivo)) t.push(['<span class="mkl viv"></span>Objevivos', P.vivo], [`cada aspecto: el 1.º gratis, el 2.º ${fichaHTML(precioAsp(1))} y ${P.aspecto_mas ?? 5} más cada uno`, null]);
+  }
+  return `<div class="leyenda">${t.map(([n, v]) => v == null ? `<span class="ley-asp">${n}</span>` : `<span>${n} <span class="pr">${fichaHTML(v)}</span></span>`).join('')}</div>`;
+}
+function pintarCats(){
+  $('#cartel-mon').innerHTML = E.m != null ? `<div class="cartel">Un monstruo no lleva objetos. Lo elegido aquí se guarda para cuando vuelva a ser personaje.
+      <button class="bt gris" data-volver="1">Volver a personaje</button></div>` : '';
+  $('#cats').innerHTML = C.cats.map(cat => {
+    const id = E.p[cat.h], pz = id != null ? PIEZA[id] : null, ab = abiertas.has(cat.k);
+    return `<div class="cat${ab ? ' abierta' : ''}" data-k="${cat.k}">
+      <button class="cabc" data-abrir="${cat.k}">${pz ? `<img class="ic" src="${pz.ic}" alt="">` : '<span class="ic" style="display:inline-block"></span>'}
+        <span><span class="tit">${cat.n}</span><br><span class="ya">${pz ? esc(pz.n) : 'Nada puesto'}</span></span><span class="fl">▶</span></button>
+      <div class="cuerpo">${ab ? cuerpoCat(cat) : ''}</div></div>`; }).join('');
+  dibujosAspectos();
+}
+function aspectosHTML(pz, h, d){
+  const a = E.a[h] || 0, n = pz.asp;
+  return `<div class="asps"><div class="tit">Aspecto ${a + 1} de ${n}: ${a ? `${precioAsp(a)} fichas` : 'gratis'}. El 1.º, gratis; el 2.º, ${precioAsp(1)} y ${C.precios.aspecto_mas ?? 5} más cada uno</div><div class="asp-fila">${Array.from({length:n}, (_, i) => {
+    const it = d && d.i[pz.id + '_' + i], no = d && !it;          // (algún aspecto no se ve en esta clase, de frente)
+    return `<button class="asp${i === a ? ' si' : ''}" data-asp="${i}" data-h="${h}" title="Aspecto ${i + 1}: ${i ? precioAsp(i) + ' fichas' : 'gratis'}${no ? ' (no se ve en esta clase)' : ''}"${no ? ' style="opacity:.45"' : ''}>${it ? `<img data-pk="${E.c * 10 + E.s}/${pz.id}_${i}" src="" alt="">` : i + 1}<span class="pa">${i ? precioAsp(i) : 'gratis'}</span></button>`; }).join('')}</div></div>`;
+}
+function cuerpoCat(cat){
+  const id = E.p[cat.h], pz = id != null ? PIEZA[id] : null, f = filtros[cat.k] || (filtros[cat.k] = {q:'', tipo:'', cl:''});
+  const todas = C.piezas.filter(p => p.cat === cat.k); let xs = todas;
+  const tipos = [...new Set(xs.map(p => p.tipo).filter(Boolean))];
+  const q = norm(f.q); if (q) xs = xs.filter(p => norm(p.n).includes(q) || (p.al || []).some(a => norm(a).includes(q)));
+  if (f.tipo) xs = xs.filter(p => p.tipo === f.tipo);
+  if (f.cl) xs = xs.filter(p => f.cl === 'v' ? p.vivo : f.cl === 'c' ? p.col && !p.vivo : !p.col && !p.vivo);
+  const clases = [['', 'Todos'], ['n', 'Normales']].concat(todas.some(p => p.col) ? [['c', 'Cambian de color']] : [], todas.some(p => p.vivo) ? [['v', 'Objevivos']] : []);
+  const d = COMBOS[E.c * 10 + E.s], se_ve = p => !d || d.i[p.asp ? p.id + '_0' : p.id];
+  return (pz ? `<div class="elegido"><div class="fila"><img src="${pz.ic}" alt=""><span class="qq"><b>${esc(pz.n)}</b><small>Nivel ${pz.l}${pz.tipo ? ' · ' + pz.tipo : ''}${pz.vivo ? ' · objevivo' : pz.col ? ' · cambia de color' : ''}</small></span>
+      <span class="pr">${fichaHTML(pz.precio)}</span><button class="quitar" data-quitar="${cat.h}" title="Quitar">✕ Quitar</button></div>${pz.asp ? aspectosHTML(pz, cat.h, d) : ''}</div>` : '')
+    + leyenda(cat)
+    + `<input class="buscar" data-buscar="${cat.k}" placeholder="Buscar por nombre" value="${esc(f.q)}">`
+    + (tipos.length > 1 ? `<div class="chips">${['', ...tipos].map(t => `<button class="chip${f.tipo === t ? ' si' : ''}" data-tipo="${cat.k}" data-t="${t}">${t || 'Todas'}</button>`).join('')}</div>` : '')
+    + (clases.length > 2 ? `<div class="chips">${clases.map(([k, t]) => `<button class="chip${f.cl === k ? ' si' : ''}" data-cl="${cat.k}" data-v="${k}">${t}</button>`).join('')}</div>` : '')
+    + `<div class="rejilla">${xs.map(p => `<button class="pz${p.id === id ? ' si' : ''}" data-pz="${p.id}" data-h="${cat.h}"${se_ve(p) ? '' : ' style="opacity:.45"'}>
+        <span class="nv">${p.l}</span>${p.vivo ? '<span class="mk viv"></span>' : p.col ? '<span class="mk col"></span>' : ''}<img src="${p.ic}" alt="" loading="lazy"><span class="pr">${fichaHTML(p.precio)}</span></button>`).join('') || '<div class="vacio">Nada con ese nombre.</div>'}</div>`
+    + `<div class="cuantos">${xs.length === todas.length ? '' : `Se ven ${xs.length.toLocaleString('es-ES')} de `}${todas.length.toLocaleString('es-ES')} en total</div>`;
+}
+function dibujosAspectos(){                          // (cada aspecto con su dibujo en esta clase, al llegar)
+  document.querySelectorAll('img[data-pk]').forEach(im => { const [g, k] = im.dataset.pk.split('/');
+    pieza(+g, k).then(p => { if (p && im.isConnected) im.src = p.D; }); im.removeAttribute('data-pk'); });
+}
+const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function repintarCat(k){ const el = document.querySelector(`.cat[data-k="${k}"] .cuerpo`); if (el) el.innerHTML = cuerpoCat(C.cats.find(c => c.k === k)); dibujosAspectos(); }
+
+// ---------------------------------------------------------------- todo junto
+function cambio(){ pintarCuenta(); pintar(); }
+function todo(){ pintarIzq(); pintarClases(); pintarColores(); pintarCats(); cambio(); }
+function serPersonaje(){ if (E.m != null){ E.m = null; izq = 'pj'; todo(); } }
+
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.izq){ izq = b.dataset.izq; if (izq === 'pj' && E.m != null){ E.m = null; todo(); } else pintarIzq(); }
+  else if (b.dataset.volver){ serPersonaje(); }
+  else if (b.dataset.mon){ const g = +b.dataset.mon; E.m = E.m === g ? null : g; if (E.m == null) izq = 'pj'; todo(); }
+  else if (b.dataset.kmon !== undefined){ fmon.k = b.dataset.kmon; pintarMonstruos(); }
+  else if (b.dataset.c){ E.c = +b.dataset.c; pintarClases(); pintarColores(); pintarCats(); cambio(); }
+  else if (b.dataset.s){ E.s = +b.dataset.s; pintarClases(); pintarColores(); pintarCats(); cambio(); }
+  else if (b.dataset.def){ ponerColor(+b.dataset.def, null); }
+  else if (b.dataset.r){ ponerColor(+b.dataset.i, parseInt(b.dataset.r.slice(1), 16)); }
+  else if (b.dataset.abrir){ const k = b.dataset.abrir; abiertas.has(k) ? abiertas.delete(k) : abiertas.add(k); pintarCats(); }
+  else if (b.dataset.pz){ const h = +b.dataset.h, id = +b.dataset.pz;
+    if (E.m != null){ E.m = null; izq = 'pj'; pintarIzq(); }
+    if (E.p[h] === id){ E.p[h] = null; delete E.a[h]; } else { E.p[h] = id; if (PIEZA[id].asp) E.a[h] = 0; else delete E.a[h]; }   // (aspecto, solo los objevivos)
+    pintarCats(); cambio(); }
+  else if (b.dataset.asp !== undefined){ E.a[+b.dataset.h] = +b.dataset.asp; pintarCats(); cambio(); }
+  else if (b.dataset.quitar){ E.p[+b.dataset.quitar] = null; pintarCats(); cambio(); }
+  else if (b.dataset.tipo !== undefined){ filtros[b.dataset.tipo].tipo = b.dataset.t; repintarCat(b.dataset.tipo); }
+  else if (b.dataset.cl !== undefined){ filtros[b.dataset.cl].cl = b.dataset.v; repintarCat(b.dataset.cl); }
+});
+document.addEventListener('input', ev => {
+  const t = ev.target;
+  if (t.type === 'color'){ E.col[+t.dataset.i] = parseInt(t.value.slice(1), 16); t.parentNode.style.background = t.value;
+    const hx = t.closest('.color').querySelector('.hex'); hx.value = t.value.toUpperCase(); hx.classList.remove('def');
+    t.closest('.color').querySelector('[data-def]').disabled = false; cambio(); }
+  else if (t.classList.contains('hex')){ const v = t.value.trim().replace(/^#?/, '#'); if (/^#[0-9a-f]{6}$/i.test(v)){ E.col[+t.dataset.i] = parseInt(v.slice(1), 16);
+    t.classList.remove('def'); t.closest('.color').querySelector('.mues').style.background = v; cambio(); } }
+  else if (t.dataset.buscar){ filtros[t.dataset.buscar].q = t.value; const pos = t.selectionStart; repintarCat(t.dataset.buscar);
+    const n = document.querySelector(`[data-buscar="${t.dataset.buscar}"]`); n.focus(); n.setSelectionRange(pos, pos); }
+  else if (t.dataset.buscarMon){ fmon.q = t.value; const pos = t.selectionStart; pintarMonstruos();
+    const n = document.querySelector('[data-buscar-mon]'); n.focus(); n.setSelectionRange(pos, pos); }
+});
+document.addEventListener('focusin', ev => { const t = ev.target; if (t.classList.contains('hex') && t.classList.contains('def')){ t.value = ''; t.classList.remove('def'); } });
+document.addEventListener('focusout', ev => { if (ev.target.classList.contains('hex')) pintarColores(); });
+$('#b-limpiar').onclick = () => { const c = E.c, s = E.s; E = nuevo(); E.c = c; E.s = s; izq = 'pj'; todo(); };
+$('#b-aleatorio').onclick = () => {
+  const r = a => a[Math.floor(Math.random() * a.length)];
+  E = nuevo();
+  if (MONS.length && Math.random() < .2){ E.m = r(MONS).g; izq = 'mon'; todo(); return; }
+  izq = 'pj'; E.c = r(C.clases).c; E.s = r([0, 1]);
+  E.col = E.col.map(() => Math.random() < .7 ? Math.floor(Math.random() * 0xffffff) : null);
+  for (const cat of C.cats) if (Math.random() < (cat.h === 3 ? .5 : .75)){ const pz = r(C.piezas.filter(p => p.cat === cat.k)); E.p[cat.h] = pz.id; if (pz.asp) E.a[cat.h] = Math.floor(Math.random() * pz.asp); }
+  todo();
+};
+async function copiar(){
+  const t = $('#cmd').textContent;
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const r = document.createRange(); r.selectNodeContents($('#cmd')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand('copy'); }
+  localStorage.setItem('probador_ultimo', codigo(E)); hayUltimo();
+  $('#copiado').textContent = 'Copiado: listo para pegarlo en el chat'; setTimeout(() => $('#copiado').textContent = '', 3500);
+}
+$('#b-copiar').onclick = copiar; $('#b-copiar-m').onclick = copiar;
+function hayUltimo(){ const o = $('#partida option[value="ultimo"]'); o.disabled = !leerCodigo(localStorage.getItem('probador_ultimo')); }
+$('#partida').onchange = ev => {
+  const v = ev.target.value;
+  if (v === 'cero') partida = null;
+  else if (v === 'ultimo') partida = leerCodigo(localStorage.getItem('probador_ultimo'));
+  else { const t = prompt('El código del muñeco de ahora (lo que va detrás de !look):'); const e = leerCodigo(t);
+    if (e) partida = e; else { if (t) alert('Ese código no vale.'); ev.target.value = partida ? 'pegado' : 'cero'; } }
+  pintarCuenta();
+};
+// (el globo con el nombre al pasar el ratón por una pieza o un monstruo)
+const globo = $('#globo');
+document.addEventListener('mouseover', ev => {
+  const b = ev.target.closest('[data-pz],[data-mon]'); if (!b){ globo.style.display = 'none'; return; }
+  if (b.dataset.mon){ const m = MON[+b.dataset.mon];
+    globo.innerHTML = `<b>${esc(m.n)}</b><br>${TIPO_MON[m.k]} · ${m.precio} fichas${m.al && m.al.length ? '<br>Mismo dibujo: ' + esc(m.al.slice(0, 4).join(', ')) + (m.al.length > 4 ? '…' : '') : ''}`; }
+  else { const p = PIEZA[+b.dataset.pz]; const d = COMBOS[E.c * 10 + E.s];
+    globo.innerHTML = `<b>${esc(p.n)}</b><br>Nivel ${p.l}${p.tipo ? ' · ' + p.tipo : ''} · ${p.precio} fichas`
+      + (p.vivo ? `<br>Objevivo: ${p.asp} aspectos (el 1.º gratis, luego ${precioAsp(1)}, ${precioAsp(2)}, ${precioAsp(3)}…)` : p.col ? '<br>Cambia con los colores del personaje' : '')
+      + (d && !d.i[p.asp ? p.id + '_0' : p.id] ? '<br>No se ve en esta clase' : ''); }
+  globo.style.display = 'block'; });
+document.addEventListener('mousemove', ev => { if (globo.style.display === 'block'){ globo.style.left = Math.min(innerWidth - 270, ev.clientX + 14) + 'px'; globo.style.top = (ev.clientY + 16) + 'px'; } });
+
+document.querySelectorAll('[data-precio]').forEach(el => el.innerHTML = fichaHTML(C.precios[el.dataset.precio]));
+const deEnlace = leerCodigo(decodeURIComponent(location.hash.slice(1))); if (deEnlace){ E = deEnlace; if (E.m != null) izq = 'mon'; }
+hayUltimo(); todo();
+}).catch(e => { document.body.insertAdjacentHTML('afterbegin', '<div style="padding:30px;color:#fff">No se ha podido cargar la página. Vuelve a intentarlo en un momento.</div>'); });
+</script>
+</body>
+</html>
