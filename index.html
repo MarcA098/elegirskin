@@ -99,6 +99,14 @@ button{cursor:pointer}
 .cmd code{flex:1;background:#2a2018;color:#ffd79a;border-radius:6px;padding:8px 10px;font:13px Consolas,monospace;overflow-wrap:anywhere;border:1px solid #1a130d}
 .copiado{font-size:12px;color:var(--verde);font-weight:600;height:16px;margin-top:4px}
 .aviso{font-size:12px;color:var(--tinta2);margin-top:6px}
+.pegar{margin-top:10px;border-top:1px dashed #d8c08f;padding-top:9px}
+.pegar .tit{font-size:12.5px;color:var(--tinta2);margin-bottom:6px}
+.pegar .tit code{background:#2a2018;color:#ffd79a;border-radius:4px;padding:1px 5px;font:12px Consolas,monospace}
+.pegar input{flex:1;min-width:0;border:1px solid #bba57a;border-radius:6px;padding:7px 9px;background:#fffaf0;font:13px Consolas,monospace}
+.pegado{font-size:12px;font-weight:600;min-height:16px;margin-top:4px;color:var(--verde)}
+.pegado.mal{color:#8f2f22}
+.tuyo{position:absolute;left:50%;transform:translateX(-50%);top:2px;font-size:9px;line-height:1.2;font-weight:700;color:#fff;background:var(--verde);border-radius:3px;padding:0 3px;z-index:1}
+.cl{position:relative}
 .aviso b{color:var(--tinta)}
 
 .cats .cat{border-bottom:1px solid #c9b383}
@@ -264,12 +272,18 @@ button{cursor:pointer}
             <option value="cero">un muñeco nuevo (cuenta todo)</option>
             <option value="ultimo" disabled>el último código copiado</option>
             <option value="pegado">un código pegado…</option>
+            <option value="set" disabled>tu muñeco de !set</option>
           </select>
         </div>
         <div id="lineas"></div>
         <div class="total">Total <span class="pr" id="total"></span></div>
         <div class="cmd"><code id="cmd"></code><button class="bt" id="b-copiar">Copiar</button></div>
         <div class="copiado" id="copiado"></div>
+        <div class="pegar">
+          <div class="tit">¿Ya tienes muñeco en el directo? Escribe <code>!set</code> en el chat y pega aquí el código que te conteste el bot: la página se pone con tu muñeco y marca lo que ya es tuyo.</div>
+          <div class="cmd"><input id="pegar" placeholder="Pega aquí tu código" spellcheck="false" autocomplete="off"><button class="bt" id="b-pegar">Cargar</button></div>
+          <div class="pegado" id="pegado"></div>
+        </div>
         <div class="aviso">Se pega en el chat del directo. <b>Lo ya comprado antes no se vuelve a pagar</b>, ni la clase que ya se tiene: eso lo descuenta el
           directo, que es quien calcula el precio de verdad. Las fichas se ganan en el directo.</div>
       </div>
@@ -315,6 +329,10 @@ const icMon = g => `datos/m/${g}p.webp`, imgMon = g => `datos/m/${g}.webp`;
 const nuevo = () => ({c:8, s:0, col:[null,null,null], p:{1:null,2:null,3:null,4:null}, a:{}, m:null});
 let E = nuevo(), izq = 'pj';
 let partida = null;                                   // (con lo que se compara; null = un muñeco nuevo: cuenta todo)
+let setPartida = null;                                // (el muñeco de !set, para «Comparado con»)
+// (lo que ya es suyo, de lo que va detrás de «~» en el código de !set: no se guarda en ningún sitio, solo mientras la página está abierta)
+const COMP = {g:new Set(), p:new Set(), a:new Set(), m:new Set()};
+const esTuyo = {g:x => COMP.g.has(x), p:x => COMP.p.has(x), a:x => COMP.a.has(x), m:x => COMP.m.has(x)};
 const abiertas = new Set(['sombreros']);
 const filtros = {};                                   // (lo escrito en cada buscador, el tipo y normales/de color/objevivos)
 const fmon = {q:'', k:''};
@@ -330,7 +348,7 @@ function codigo(e){
   const t = partes.join('.'); return t + '.' + suma(t);
 }
 function leerCodigo(t){
-  t = String(t || '').trim().replace(/^!look\s+/i, '');
+  t = String(t || '').trim().replace(/^@\S+\s+tu c[oó]digo:\s*/i, '').replace(/^!look\s+/i, '').split('~')[0];   // (4.99.29: lo de !set)
   if (t.length > 120) return null;
   const x = t.split('.'); if (x[0] !== '3' || x.length < 4 || suma(x.slice(0, -1).join('.')) !== x[x.length - 1]) return null;
   const e = nuevo();
@@ -346,30 +364,45 @@ function leerCodigo(t){
   return e;
 }
 
+// (4.99.29) lo comprado de !set: «~clases~piezas~aspectos~monstruos», cada una números en base 36 separados por puntos («-» = nada)
+function leerComprado(t){
+  const x = String(t || '').trim().split('~').slice(1); if (x.length !== 4) return null;
+  const lista = v => v === '-' || v === '' ? [] : v.toLowerCase().split('.');
+  const out = {g:new Set(), p:new Set(), a:new Set(), m:new Set()};
+  for (const v of lista(x[0])) if (/^[0-9a-z]{1,3}$/.test(v)) out.g.add(parseInt(v, 36));
+  for (const v of lista(x[1])) if (/^[0-9a-z]{1,5}$/.test(v)) out.p.add(parseInt(v, 36));
+  for (const v of lista(x[2])){ const m = /^([0-9a-z]{1,5})_(\d{1,2})$/.exec(v); if (m) out.a.add(parseInt(m[1], 36) + '_' + m[2]); }
+  for (const v of lista(x[3])) if (/^[0-9a-z]{1,4}$/.test(v)) out.m.add(parseInt(v, 36));
+  return out;
+}
+
 // ---------------------------------------------------------------- lo que cuesta (solo lo que cambia)
 const nomHueco = (h, pz) => pz && pz.tipo === 'Mochila' ? 'Mochila' : C.cats.find(c => c.h === h).n.replace(/s$/, '');
 function cuenta(){
   const a = partida, l = [];
   if (E.m != null){
     const m = MON[E.m];
-    if (!a || a.m !== E.m) l.push({ic:icMon(m.g), q:TIPO_MON[m.k], d:m.n, n:m.precio});
+    if (!a || a.m !== E.m) l.push(esTuyo.m(m.g) ? {ic:icMon(m.g), q:TIPO_MON[m.k], d:m.n, n:0, tuyo:1} : {ic:icMon(m.g), q:TIPO_MON[m.k], d:m.n, n:m.precio});
     return l;
   }
   const ap = a && a.m == null ? a : null;              // (si antes era un monstruo, el personaje cuenta como nuevo)
-  if (!ap || ap.c !== E.c) l.push({ic:CLASE[E.c].caras[E.s], q:'Clase', d:CLASE[E.c].n, n:C.precios.clase});
-  if (!ap || ap.s !== E.s) { if (ap || E.s === 1) l.push({ic:CLASE[E.c].caras[E.s], q:'Sexo', d:E.s ? 'Mujer' : 'Hombre', n:C.precios.sexo}); }
+  const gfx = E.c * 10 + E.s, suya = esTuyo.g(gfx), deClase = suya || esTuyo.g(E.c * 10) || esTuyo.g(E.c * 10 + 1);   // (como el directo: lo ya suyo, gratis)
+  if (!ap || ap.c !== E.c) l.push(deClase ? {ic:CLASE[E.c].caras[E.s], q:'Clase', d:CLASE[E.c].n, n:0, tuyo:1} : {ic:CLASE[E.c].caras[E.s], q:'Clase', d:CLASE[E.c].n, n:C.precios.clase});
+  if (!ap || ap.s !== E.s) { if (ap || E.s === 1 || deClase) l.push(suya ? {ic:CLASE[E.c].caras[E.s], q:'Sexo', d:E.s ? 'Mujer' : 'Hombre', n:0, tuyo:1}
+      : {ic:CLASE[E.c].caras[E.s], q:'Sexo', d:E.s ? 'Mujer' : 'Hombre', n:C.precios.sexo}); }
   E.col.forEach((c, i) => { const ant = ap ? ap.col[i] : null;
     if (c !== ant && c != null) l.push({mues:c, q:'Color ' + (i + 1), d:'#' + c.toString(16).padStart(6, '0').toUpperCase(), n:C.precios.color});
     else if (c !== ant) l.push({mues:null, q:'Color ' + (i + 1), d:'El de la clase', n:0}); });
   for (const h of HUECOS_COD){
     const id = E.p[h], ant = ap ? ap.p[h] : null, pz = PIEZA[id];
     if (id === ant){
-      if (pz && pz.asp && (E.a[h] || 0) !== (ap.a[h] || 0)) l.push({ic:pz.ic, q:'Aspecto ' + ((E.a[h] || 0) + 1), d:pz.n, n:precioAsp(E.a[h] || 0)});
+      if (pz && pz.asp && (E.a[h] || 0) !== (ap.a[h] || 0)) l.push({ic:pz.ic, q:'Aspecto ' + ((E.a[h] || 0) + 1), d:pz.n, n:esTuyo.a(id + '_' + (E.a[h] || 0)) ? 0 : precioAsp(E.a[h] || 0), tuyo:esTuyo.a(id + '_' + (E.a[h] || 0)) && E.a[h] ? 1 : 0});
       continue;
     }
     if (id == null) { l.push({ic:PIEZA[ant] && PIEZA[ant].ic, q:'Quitar ' + nomHueco(h, PIEZA[ant]).toLowerCase(), d:PIEZA[ant] ? PIEZA[ant].n : '', n:0}); continue; }
-    l.push({ic:pz.ic, q:nomHueco(h, pz) + (pz.vivo ? ' · objevivo' : pz.col ? ' · cambia de color' : ''), d:pz.n, n:pz.precio});
-    if (pz.asp) l.push({ic:pz.ic, q:'Aspecto ' + ((E.a[h] || 0) + 1), d:pz.n, n:precioAsp(E.a[h] || 0)});   // (el 1.º sale «Gratis»)
+    l.push({ic:pz.ic, q:nomHueco(h, pz) + (pz.vivo ? ' · objevivo' : pz.col ? ' · cambia de color' : ''), d:pz.n, n:esTuyo.p(id) ? 0 : pz.precio, tuyo:esTuyo.p(id) ? 1 : 0});
+    const ya = esTuyo.a(id + '_' + (E.a[h] || 0));
+    if (pz.asp) l.push({ic:pz.ic, q:'Aspecto ' + ((E.a[h] || 0) + 1), d:pz.n, n:ya ? 0 : precioAsp(E.a[h] || 0), tuyo:ya && E.a[h] ? 1 : 0});   // (el 1.º sale «Gratis»)
   }
   return l;
 }
@@ -377,7 +410,7 @@ function pintarCuenta(){
   const l = cuenta(), tot = l.reduce((s, x) => s + x.n, 0);
   $('#lineas').innerHTML = l.length ? l.map(x => `<div class="lin">${x.ic ? `<img class="ic" src="${x.ic}" alt="">` :
       `<span class="mues" style="width:28px;height:22px;background:${x.mues == null ? 'repeating-linear-gradient(45deg,#e9dcbc 0 4px,#d3bf92 4px 8px)' : '#' + x.mues.toString(16).padStart(6, '0')}"></span>`}
-      <span class="qq">${x.q}<small>${esc(x.d)}</small></span>${x.n ? `<span class="pr">${fichaHTML(x.n)}</span>` : '<span class="gratis">Gratis</span>'}</div>`).join('')
+      <span class="qq">${x.q}<small>${esc(x.d)}</small></span>${x.n ? `<span class="pr">${fichaHTML(x.n)}</span>` : x.tuyo ? '<span class="gratis">Ya es tuyo</span>' : '<span class="gratis">Gratis</span>'}</div>`).join('')
     : '<div class="vacio">Nada cambia: no cuesta nada.</div>';
   $('#total').innerHTML = fichaHTML(tot); $('#total-m').innerHTML = fichaHTML(tot);
   $('#cmd').textContent = '!look ' + codigo(E);
@@ -458,7 +491,7 @@ function pintarIzq(){
   if (izq === 'mon') pintarMonstruos();
 }
 function pintarClases(){
-  $('#clases').innerHTML = C.clases.map(c => `<button class="cl${c.c === E.c ? ' si' : ''}" data-c="${c.c}"><img src="${c.caras[E.s]}" alt="">${c.n}</button>`).join('');
+  $('#clases').innerHTML = C.clases.map(c => `<button class="cl${c.c === E.c ? ' si' : ''}" data-c="${c.c}">${esTuyo.g(c.c * 10 + E.s) ? '<span class="tuyo">Tuyo</span>' : ''}<img src="${c.caras[E.s]}" alt="">${c.n}</button>`).join('');
   $('#sexos').innerHTML = [0, 1].map(s => `<button class="sx${s === E.s ? ' si' : ''}" data-s="${s}"><img src="${CLASE[E.c].caras[s]}" alt="">${s ? 'Mujer' : 'Hombre'}</button>`).join('');
 }
 function hex(c){ return '#' + c.toString(16).padStart(6, '0'); }
@@ -486,7 +519,7 @@ function pintarMonstruos(){
     + `<input class="buscar" data-buscar-mon="1" placeholder="Buscar por nombre" value="${esc(fmon.q)}">`
     + `<div class="chips">${[['', `Todos ${MONS.length}`], ['monstruo', `Monstruos ${n('monstruo')}`], ['jefe', `Jefes ${n('jefe')}`], ['dios', `Protectores ${n('dios')}`]]
         .map(([k, t]) => `<button class="chip${fmon.k === k ? ' si' : ''}" data-kmon="${k}">${t}</button>`).join('')}</div>`
-    + `<div class="rejilla r4">${xs.map(x => `<button class="pz${x.g === E.m ? ' si' : ''}" data-mon="${x.g}">${x.k !== 'monstruo' ? `<span class="jefe${x.k === 'dios' ? ' dios' : ''}">${x.k === 'dios' ? 'PROTECTOR' : 'JEFE'}</span>` : ''}
+    + `<div class="rejilla r4">${xs.map(x => `<button class="pz${x.g === E.m ? ' si' : ''}" data-mon="${x.g}">${esTuyo.m(x.g) ? '<span class="tuyo">Tuyo</span>' : ''}${x.k !== 'monstruo' ? `<span class="jefe${x.k === 'dios' ? ' dios' : ''}">${x.k === 'dios' ? 'PROTECTOR' : 'JEFE'}</span>` : ''}
         <img src="${icMon(x.g)}" alt="" loading="lazy"><span class="pr">${fichaHTML(x.precio)}</span></button>`).join('') || '<div class="vacio">Nada con ese nombre.</div>'}</div>`
     + `<div class="cuantos">${xs.length === MONS.length ? '' : `Se ven ${xs.length.toLocaleString('es-ES')} de `}${MONS.length.toLocaleString('es-ES')} dibujos de monstruo del juego: los que comparten dibujo van juntos</div>`;
 }
@@ -536,7 +569,7 @@ function cuerpoCat(cat){
     + (tipos.length > 1 ? `<div class="chips">${['', ...tipos].map(t => `<button class="chip${f.tipo === t ? ' si' : ''}" data-tipo="${cat.k}" data-t="${t}">${t || 'Todas'}</button>`).join('')}</div>` : '')
     + (clases.length > 2 ? `<div class="chips">${clases.map(([k, t]) => `<button class="chip${f.cl === k ? ' si' : ''}" data-cl="${cat.k}" data-v="${k}">${t}</button>`).join('')}</div>` : '')
     + `<div class="rejilla">${xs.map(p => `<button class="pz${p.id === id ? ' si' : ''}" data-pz="${p.id}" data-h="${cat.h}"${se_ve(p) ? '' : ' style="opacity:.45"'}>
-        <span class="nv">${p.l}</span>${p.vivo ? '<span class="mk viv"></span>' : p.col ? '<span class="mk col"></span>' : ''}<img src="${p.ic}" alt="" loading="lazy"><span class="pr">${fichaHTML(p.precio)}</span></button>`).join('') || '<div class="vacio">Nada con ese nombre.</div>'}</div>`
+        ${esTuyo.p(p.id) ? '<span class="tuyo">Tuyo</span>' : ''}<span class="nv">${p.l}</span>${p.vivo ? '<span class="mk viv"></span>' : p.col ? '<span class="mk col"></span>' : ''}<img src="${p.ic}" alt="" loading="lazy"><span class="pr">${fichaHTML(p.precio)}</span></button>`).join('') || '<div class="vacio">Nada con ese nombre.</div>'}</div>`
     + `<div class="cuantos">${xs.length === todas.length ? '' : `Se ven ${xs.length.toLocaleString('es-ES')} de `}${todas.length.toLocaleString('es-ES')} en total</div>`;
 }
 function dibujosAspectos(){                          // (cada aspecto con su dibujo en esta clase, al llegar)
@@ -602,11 +635,26 @@ async function copiar(){
   localStorage.setItem('probador_ultimo', codigo(E)); hayUltimo();
   $('#copiado').textContent = 'Copiado: listo para pegarlo en el chat'; setTimeout(() => $('#copiado').textContent = '', 3500);
 }
+function pegarCodigo(){                               // (4.99.29) el código de !set: el muñeco, en la página, y lo que ya es suyo, marcado
+  const t = $('#pegar').value, e = leerCodigo(t), msg = $('#pegado');
+  if (!e){ msg.textContent = t.trim() ? 'Ese código no vale: cópialo entero del chat.' : ''; msg.classList.add('mal'); return; }
+  const c = leerComprado(t) || {g:new Set(), p:new Set(), a:new Set(), m:new Set()};
+  for (const k of ['g', 'p', 'a', 'm']){ COMP[k].clear(); c[k].forEach(v => COMP[k].add(v)); }
+  E = e; izq = E.m != null ? 'mon' : 'pj'; setPartida = leerCodigo(t); partida = setPartida;
+  const o = $('#partida option[value="set"]'); o.disabled = false; $('#partida').value = 'set';
+  const n = COMP.g.size + COMP.p.size + COMP.a.size + COMP.m.size;
+  msg.classList.remove('mal'); msg.textContent = n ? `Listo: tu muñeco y ${n} cosa${n === 1 ? '' : 's'} que ya ${n === 1 ? 'es tuya' : 'son tuyas'}, marcada${n === 1 ? '' : 's'} «Tuyo».` : 'Listo: tu muñeco.';
+  todo();
+}
+$('#b-pegar').onclick = pegarCodigo;
+$('#pegar').addEventListener('keydown', ev => { if (ev.key === 'Enter') pegarCodigo(); });
+$('#pegar').addEventListener('paste', () => setTimeout(pegarCodigo, 0));
 $('#b-copiar').onclick = copiar; $('#b-copiar-m').onclick = copiar;
 function hayUltimo(){ const o = $('#partida option[value="ultimo"]'); o.disabled = !leerCodigo(localStorage.getItem('probador_ultimo')); }
 $('#partida').onchange = ev => {
   const v = ev.target.value;
   if (v === 'cero') partida = null;
+  else if (v === 'set') partida = setPartida;
   else if (v === 'ultimo') partida = leerCodigo(localStorage.getItem('probador_ultimo'));
   else { const t = prompt('El código del muñeco de ahora (lo que va detrás de !look):'); const e = leerCodigo(t);
     if (e) partida = e; else { if (t) alert('Ese código no vale.'); ev.target.value = partida ? 'pegado' : 'cero'; } }
